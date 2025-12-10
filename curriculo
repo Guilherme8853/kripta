@@ -1,0 +1,426 @@
+<!--
+  Projeto: Site de Portfólio Completo (HTML + CSS + JS)
+  Arquivo: index.html (single-file)
+  Descrição: Site responsivo com animações, seções: Hero, Sobre, Projetos, Habilidades, Contato.
+  Observações: Tudo roda como arquivo estático (pode publicar no GitHub Pages).
+  Como usar: Salve este arquivo como index.html no repositório e ative GitHub Pages.
+-->
+
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Seu Nome — Portfólio</title>
+  <meta name="description" content="Portfólio de projetos e habilidades — Seu Nome">
+
+  <!-- ====== FONTS ====== -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600;800&display=swap" rel="stylesheet">
+
+  <!-- ====== STYLES (Embedded para facilitar uso no GitHub Pages) ====== -->
+  <style>
+    /* Reset simples */
+    :root{
+      --bg: #0f1724; /* fundo escuro */
+      --card: #0b1220;
+      --muted: #9aa4b2;
+      --accent: #6ee7b7; /* cor de destaque */
+      --accent-2: #60a5fa;
+      --glass: rgba(255,255,255,0.03);
+      --maxw: 1100px;
+      --radius: 14px;
+      --transition: 300ms cubic-bezier(.2,.9,.3,1);
+      color-scheme: dark;
+    }
+    *{box-sizing:border-box}
+    html,body{height:100%}
+    body{
+      margin:0;
+      font-family: 'Inter', system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial;
+      background: linear-gradient(180deg,var(--bg),#071022 120%);
+      color:#e6eef6;
+      -webkit-font-smoothing:antialiased;
+      -moz-osx-font-smoothing:grayscale;
+      line-height:1.45;
+      padding:32px 16px;
+      display:flex;
+      justify-content:center;
+    }
+
+    /* Container central */
+    .container{
+      width:100%;
+      max-width:var(--maxw);
+    }
+
+    /* Topbar */
+    header{
+      display:flex;
+      align-items:center;
+      justify-content:space-between;
+      gap:16px;
+      margin-bottom:28px;
+    }
+    .brand{
+      display:flex;align-items:center;gap:12px;font-weight:700;font-size:18px;
+    }
+    .logo{
+      width:42px;height:42px;border-radius:10px;background:linear-gradient(135deg,var(--accent),var(--accent-2));
+      display:flex;align-items:center;justify-content:center;font-weight:800;color:#05202a;
+      box-shadow:0 6px 20px rgba(96,165,250,0.06),0 1px 0 rgba(255,255,255,0.02) inset;
+    }
+
+    nav{display:flex;gap:14px;align-items:center}
+    nav a{
+      color:var(--muted);text-decoration:none;padding:8px 10px;border-radius:10px;font-weight:600;font-size:14px;
+      transition:color var(--transition), background var(--transition), transform var(--transition);
+    }
+    nav a:hover{color:var(--accent);transform:translateY(-3px)}
+
+    /* Mobile nav toggle */
+    .menu-btn{display:none;background:transparent;border:0;color:var(--muted);font-weight:700}
+
+    /* HERO */
+    .hero{
+      display:grid;grid-template-columns:1fr 380px;gap:28px;align-items:center;margin-bottom:40px;
+      background:linear-gradient(180deg, rgba(255,255,255,0.02), transparent);
+      padding:26px;border-radius:var(--radius);
+      box-shadow:0 10px 40px rgba(2,6,23,0.6);
+    }
+    .hero-left h1{font-size: clamp(28px,4.6vw,44px);margin:0 0 10px}
+    .hero-left p{color:var(--muted);margin:0 0 18px}
+
+    .cta-row{display:flex;gap:12px}
+    .btn{padding:10px 14px;border-radius:10px;border:0;cursor:pointer;font-weight:700}
+    .btn-primary{background:linear-gradient(90deg,var(--accent),var(--accent-2));color:#05202a}
+    .btn-ghost{background:transparent;border:1px solid rgba(255,255,255,0.04);color:var(--muted)}
+
+    /* Card perfil */
+    .profile-card{background:linear-gradient(180deg, rgba(255,255,255,0.02), transparent);padding:18px;border-radius:12px;}
+    .avatar{width:100%;height:240px;border-radius:10px;background:linear-gradient(135deg,#0ea5a1,#60a5fa);display:flex;align-items:center;justify-content:center;font-size:48px;font-weight:800;color:#021018}
+    .meta{margin-top:12px}
+    .meta h3{margin:0}
+    .meta p{margin:6px 0 0;color:var(--muted);font-size:14px}
+
+    /* SEÇÕES */
+    section{margin-bottom:36px}
+    .section-title{display:flex;align-items:center;gap:12px;margin-bottom:14px}
+    .grid{display:grid;gap:16px}
+
+    /* Projetos: grid responsivo */
+    .projects-grid{grid-template-columns:repeat(3,1fr)}
+    .project-card{background:var(--card);padding:16px;border-radius:12px;border:1px solid rgba(255,255,255,0.02);transition:transform var(--transition), box-shadow var(--transition)}
+    .project-card:hover{transform:translateY(-8px);box-shadow:0 12px 40px rgba(2,6,23,0.65)}
+    .project-card h4{margin:0 0 8px}
+    .project-card p{color:var(--muted);font-size:14px}
+    .tags{display:flex;gap:8px;margin-top:10px;flex-wrap:wrap}
+    .tag{background:var(--glass);padding:6px 8px;border-radius:8px;font-size:12px;color:var(--muted)}
+
+    /* Skills: barra */
+    .skills{display:grid;grid-template-columns:repeat(2,1fr);gap:12px}
+    .skill{background:rgba(255,255,255,0.02);padding:10px;border-radius:10px}
+    .bar{height:10px;background:rgba(255,255,255,0.03);border-radius:8px;margin-top:8px;overflow:hidden}
+    .bar > span{display:block;height:100%;border-radius:8px;background:linear-gradient(90deg,var(--accent),var(--accent-2));transform-origin:left;transition:width 800ms cubic-bezier(.2,.9,.3,1)}
+
+    /* Contact form */
+    .contact-form{display:grid;gap:10px;background:var(--card);padding:16px;border-radius:12px}
+    .input,textarea{background:transparent;border:1px solid rgba(255,255,255,0.04);padding:10px;border-radius:8px;color:inherit}
+    textarea{min-height:120px;resize:vertical}
+
+    /* Footer */
+    footer{opacity:0.8;color:var(--muted);font-size:14px;text-align:center;margin-top:24px}
+
+    /* Responsive */
+    @media (max-width: 980px){
+      .hero{grid-template-columns:1fr}
+      .projects-grid{grid-template-columns:repeat(2,1fr)}
+    }
+    @media (max-width: 640px){
+      header{flex-direction:column;align-items:flex-start}
+      nav{display:none}
+      .menu-btn{display:inline-block}
+      .projects-grid{grid-template-columns:1fr}
+      .hero{padding:18px}
+      .avatar{height:180px}
+    }
+
+    /* Small entrance animation */
+    .fade-in{opacity:0;transform:translateY(10px);transition:opacity 600ms ease, transform 600ms ease}
+    .fade-in.visible{opacity:1;transform:none}
+
+    /* Decorative underline for section titles */
+    .section-title h3{margin:0;font-size:18px}
+    .section-title .underline{height:4px;width:46px;border-radius:6px;background:linear-gradient(90deg,var(--accent),var(--accent-2));}
+  </style>
+</head>
+<body>
+  <div class="container">
+    <!-- HEADER -->
+    <header>
+      <div class="brand">
+        <div class="logo">YN</div>
+        <div>
+          <div style="font-weight:800">Seu Nome</div>
+          <div style="font-size:12px;color:var(--muted)">Engenheiro(a) de Sistemas • Desenvolvedor(a)</div>
+        </div>
+      </div>
+
+      <!-- Navegação simples (links para âncoras) -->
+      <nav aria-label="Navegação principal">
+        <a href="#sobre">Sobre</a>
+        <a href="#projetos">Projetos</a>
+        <a href="#habilidades">Habilidades</a>
+        <a href="#contato">Contato</a>
+      </nav>
+
+      <!-- Botão de menu (aparece no mobile) -->
+      <button class="menu-btn" aria-expanded="false" aria-controls="mobile-menu" id="menuToggle">☰</button>
+    </header>
+
+    <!-- HERO -->
+    <main>
+      <section class="hero fade-in" id="inicio">
+        <div class="hero-left">
+          <h1>Olá, eu sou <span style="color:var(--accent)">Seu Nome</span></h1>
+          <p>Engenheiro(a) de Sistemas | Construo sistemas distribuídos, automações e soluções escaláveis.</p>
+          <div class="cta-row">
+            <a class="btn btn-primary" href="#projetos">Ver projetos</a>
+            <a class="btn btn-ghost" href="#contato">Fale comigo</a>
+          </div>
+
+          <!-- Skills rápidas -->
+          <div style="margin-top:18px;color:var(--muted);font-size:14px">Stack: Node.js • Python • Docker • Kubernetes • React • PostgreSQL</div>
+        </div>
+
+        <!-- Cartão de perfil ao lado (ou abaixo em telas pequenas) -->
+        <aside class="profile-card">
+          <div class="avatar">YN</div>
+          <div class="meta">
+            <h3>Seu Nome Completo</h3>
+            <p>Engenheiro(a) de Sistemas — Especialista em arquitetura de backend e integração de sistemas.</p>
+            <div style="display:flex;gap:10px;margin-top:10px">
+              <a class="btn btn-ghost" href="#contato">Contratar</a>
+              <a class="btn btn-ghost" href="/cv.pdf" target="_blank">Baixar CV</a>
+            </div>
+          </div>
+        </aside>
+      </section>
+
+      <!-- SOBRE -->
+      <section id="sobre" class="fade-in">
+        <div class="section-title">
+          <h3>Sobre</h3>
+          <div class="underline"></div>
+        </div>
+        <div style="background:var(--card);padding:16px;border-radius:12px">
+          <p style="margin:0;color:var(--muted)">
+            Sou engenheiro(a) de sistemas com experiência em projetar e implementar soluções que sejam escaláveis, resilientes e fáceis de manter. Tenho paixão por automação, observabilidade e por transformar requisitos complexos em arquiteturas simples.
+          </p>
+        </div>
+      </section>
+
+      <!-- PROJETOS -->
+      <section id="projetos" class="fade-in">
+        <div class="section-title">
+          <h3>Projetos</h3>
+          <div class="underline"></div>
+        </div>
+
+        <!-- Grid de projetos (populate com seus projetos) -->
+        <div class="grid projects-grid" style="grid-auto-rows:minmax(140px,auto)">
+
+          <!-- Projeto 1 -->
+          <article class="project-card">
+            <h4>Plataforma de venda de dados</h4>
+            <p>Backend em Node.js + PostgreSQL. Sistema de assinaturas, API de consumo e auditoria (LGPD).</p>
+            <div class="tags">
+              <span class="tag">Node.js</span>
+              <span class="tag">PostgreSQL</span>
+              <span class="tag">Docker</span>
+            </div>
+            <div style="margin-top:12px;display:flex;gap:8px">
+              <button class="btn btn-ghost" onclick="openProject('proj1')">Ver detalhes</button>
+              <a class="btn btn-ghost" href="#" target="_blank">Repositório</a>
+            </div>
+          </article>
+
+          <!-- Projeto 2 -->
+          <article class="project-card">
+            <h4>Simulador de sistema distribuído</h4>
+            <p>Aplicação front-end que modela nós, mensagens e eleição de líderes. Feito para ensino e demonstração.</p>
+            <div class="tags">
+              <span class="tag">JavaScript</span>
+              <span class="tag">Visualization</span>
+            </div>
+            <div style="margin-top:12px;display:flex;gap:8px">
+              <button class="btn btn-ghost" onclick="openProject('proj2')">Ver detalhes</button>
+              <a class="btn btn-ghost" href="#" target="_blank">Demo</a>
+            </div>
+          </article>
+
+          <!-- Projeto 3 -->
+          <article class="project-card">
+            <h4>Pipeline ETL automatizado</h4>
+            <p>Workflows com GitHub Actions que processam dados, geram relatórios e atualizam dashboards estáticos.</p>
+            <div class="tags">
+              <span class="tag">CI/CD</span>
+              <span class="tag">GitHub Actions</span>
+            </div>
+            <div style="margin-top:12px;display:flex;gap:8px">
+              <button class="btn btn-ghost" onclick="openProject('proj3')">Ver detalhes</button>
+              <a class="btn btn-ghost" href="#" target="_blank">Repositório</a>
+            </div>
+          </article>
+
+        </div>
+      </section>
+
+      <!-- HABILIDADES -->
+      <section id="habilidades" class="fade-in">
+        <div class="section-title">
+          <h3>Habilidades</h3>
+          <div class="underline"></div>
+        </div>
+        <div class="skills">
+          <div class="skill">
+            <strong>Backend</strong>
+            <div class="bar"><span style="width:90%"></span></div>
+            <div style="color:var(--muted);font-size:13px;margin-top:6px">Node.js • Python • Go</div>
+          </div>
+          <div class="skill">
+            <strong>Arquitetura</strong>
+            <div class="bar"><span style="width:85%"></span></div>
+            <div style="color:var(--muted);font-size:13px;margin-top:6px">Microservices • Event-driven • Observability</div>
+          </div>
+          <div class="skill">
+            <strong>Infra & DevOps</strong>
+            <div class="bar"><span style="width:80%"></span></div>
+            <div style="color:var(--muted);font-size:13px;margin-top:6px">Docker • Kubernetes • Terraform</div>
+          </div>
+          <div class="skill">
+            <strong>Front-end</strong>
+            <div class="bar"><span style="width:75%"></span></div>
+            <div style="color:var(--muted);font-size:13px;margin-top:6px">React • HTML • CSS</div>
+          </div>
+        </div>
+      </section>
+
+      <!-- CONTATO -->
+      <section id="contato" class="fade-in">
+        <div class="section-title">
+          <h3>Contato</h3>
+          <div class="underline"></div>
+        </div>
+        <div style="display:grid;grid-template-columns:1fr 360px;gap:18px">
+
+          <!-- Formulário local (não envia nada sem backend) -->
+          <form class="contact-form" id="contactForm" onsubmit="handleContact(event)">
+            <input class="input" type="text" id="name" placeholder="Seu nome" required>
+            <input class="input" type="email" id="email" placeholder="Seu email" required>
+            <input class="input" type="text" id="subject" placeholder="Assunto" required>
+            <textarea id="message" placeholder="Mensagem..." required></textarea>
+            <div style="display:flex;gap:8px">
+              <button class="btn btn-primary" type="submit">Enviar</button>
+              <button class="btn btn-ghost" type="button" onclick="copyEmail()">Copiar email</button>
+            </div>
+            <div id="formStatus" style="color:var(--muted);font-size:13px;margin-top:8px"></div>
+          </form>
+
+          <!-- Contato rápido + redes -->
+          <aside style="background:var(--card);padding:16px;border-radius:12px">
+            <h4>Contato rápido</h4>
+            <p style="margin:6px 0;color:var(--muted)">Email: <strong>seu.email@exemplo.com</strong></p>
+            <p style="margin:6px 0;color:var(--muted)">Local: São Paulo, Brasil</p>
+            <div style="display:flex;gap:8px;margin-top:12px">
+              <a class="btn btn-ghost" href="#">LinkedIn</a>
+              <a class="btn btn-ghost" href="#">GitHub</a>
+            </div>
+          </aside>
+        </div>
+      </section>
+
+      <footer>
+        © <span id="year"></span> Seu Nome — Portfólio • Feito com ❤️
+      </footer>
+
+    </main>
+  </div>
+
+  <!-- ====== SCRIPTS ====== -->
+  <script>
+    // Atualiza ano no rodapé
+    document.getElementById('year').textContent = new Date().getFullYear();
+
+    // Menu mobile simples
+    const menuBtn = document.getElementById('menuToggle');
+    menuBtn.addEventListener('click', ()=>{
+      const open = menuBtn.getAttribute('aria-expanded') === 'true';
+      menuBtn.setAttribute('aria-expanded', String(!open));
+      // Alterna nav visibility simples
+      const nav = document.querySelector('nav');
+      if(nav.style.display === 'flex') nav.style.display = 'none';
+      else nav.style.display = 'flex';
+    });
+
+    // Animação on-scroll: revela elementos com classe .fade-in
+    const observer = new IntersectionObserver((entries)=>{
+      entries.forEach(entry=>{
+        if(entry.isIntersecting){
+          entry.target.classList.add('visible');
+        }
+      });
+    },{threshold:0.12});
+    document.querySelectorAll('.fade-in').forEach(el=>observer.observe(el));
+
+    // Simulação de abrir projeto (mostra modal simples). Aqui colocamos placeholder.
+    function openProject(id){
+      alert('Detalhes do projeto: '+id+'\n\nSubstitua este alert por um modal com screenshots, links e descrição completa.');
+    }
+
+    // Formulário local: valida e faz "envio" local (não há backend)
+    function handleContact(e){
+      e.preventDefault();
+      const name = document.getElementById('name').value.trim();
+      const email = document.getElementById('email').value.trim();
+      const subject = document.getElementById('subject').value.trim();
+      const message = document.getElementById('message').value.trim();
+      const status = document.getElementById('formStatus');
+
+      // Validações básicas
+      if(!name || !email || !message){
+        status.textContent = 'Preencha todos os campos.';
+        return;
+      }
+
+      // Aqui você poderia enviar para um serviço de terceiros (Formspree, Netlify Forms, Google Sheets via API)
+      // Como o requisito é rodar só no GitHub, apenas simulamos o envio e sugerimos copiar os dados.
+      const payload = {name,email,subject,message,when: new Date().toISOString()};
+      console.log('form simulated payload', payload);
+      status.textContent = 'Mensagem preparada localmente — abra o console para ver o payload. Para enviar realmente, integre um serviço de formulário.';
+
+      // Limpa form após 'envio'
+      e.target.reset();
+    }
+
+    // Copia email para clipboard
+    function copyEmail(){
+      navigator.clipboard && navigator.clipboard.writeText('seu.email@exemplo.com')
+        .then(()=>alert('Email copiado para a área de transferência'))
+        .catch(()=>alert('Não foi possível copiar o e-mail'));
+    }
+
+    // Animação para preencher barras de skill ao carregar
+    window.addEventListener('load', ()=>{
+      // Adiciona transição de width para spans dentro das barras
+      document.querySelectorAll('.bar > span').forEach(span=>{
+        // já definimos a largura inline no HTML (ex: 90%). Reforçamos leitura computada para disparar animação
+        const width = span.style.width || '0%';
+        span.style.width = '0%';
+        // pequeno delay para efeito
+        setTimeout(()=>span.style.width = width, 200);
+      });
+    });
+  </script>
+</body>
+</html>
