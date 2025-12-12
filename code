@@ -1,0 +1,311 @@
+# ============================================================
+# FASTAPI DATA MARKETPLACE – CÓDIGO COMPLETO CORRIGIDO
+# ============================================================
+
+# ------------------------------------------------------------
+# FILE: app/main.py
+# ------------------------------------------------------------
+from fastapi import FastAPI
+from fastapi.middleware.cors import CORSMiddleware
+from app.api import router
+from app.db.mongo import init_beanie
+from app.db.postgres import engine, Base
+import asyncio
+
+app = FastAPI(title="Data Marketplace")
+
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=["*"],
+    allow_credentials=True,
+    allow_methods=["*"],
+    allow_headers=["*"],
+)
+
+Base.metadata.create_all(bind=engine)
+
+@app.on_event("startup")
+async def startup_event():
+    await init_beanie()
+
+app.include_router(router)
+
+# ------------------------------------------------------------
+# FILE: app/db/postgres.py
+# ------------------------------------------------------------
+from sqlalchemy import create_engine
+from sqlalchemy.orm import sessionmaker, declarative_base
+import os
+
+POSTGRES_URL = os.getenv("POSTGRES_URL", "postgresql://postgres:postgres@postgres:5432/app")
+
+engine = create_engine(POSTGRES_URL, future=True)
+SessionLocal = sessionmaker(autocommit=False, autoflush=False, bind=engine)
+Base = declarative_base()
+
+def get_db():
+    db = SessionLocal()
+    try:
+        yield db
+    finally:
+        db.close()
+
+# ------------------------------------------------------------
+# FILE: app/db/mongo.py
+# ------------------------------------------------------------
+from motor.motor_asyncio import AsyncIOMotorClient
+from beanie import init_beanie
+from app.db.mongo_models import BaseDataset
+import os
+
+MONGO_URL = os.getenv("MONGO_URL", "mongodb://mongo:27017")
+
+async def init_beanie():
+    client = AsyncIOMotorClient(MONGO_URL)
+    await init_beanie(database=client["datasets_db"], document_models=[BaseDataset])
+
+# ------------------------------------------------------------
+# FILE: app/db/mongo_models.py
+# ------------------------------------------------------------
+from beanie import Document
+from typing import Optional
+
+class BaseDataset(Document):
+    title: str
+    description: str
+    price_cents: int
+    file_key: str
+
+    class Settings:
+        name = "datasets"
+
+# ------------------------------------------------------------
+# FILE: app/db/sql_models.py
+# ------------------------------------------------------------
+from sqlalchemy import Column, Integer, String, ForeignKey
+from sqlalchemy.orm import relationship
+from app.db.postgres import Base
+
+class Purchase(Base):
+    __tablename__ = "purchases"
+
+    id = Column(Integer, primary_key=True, index=True)
+    user_id = Column(Integer, index=True)
+    dataset_id = Column(String)
+    amount_cents = Column(Integer)
+    provider_transaction_id = Column(String, unique=True)
+    status = Column(String)
+
+# ------------------------------------------------------------
+# FILE: app/api/router.py
+# ------------------------------------------------------------
+from fastapi import APIRouter
+from . import auth, catalog, payments, downloads
+
+router = APIRouter()
+router.include_router(auth.router, prefix="/auth", tags=["auth"])
+router.include_router(catalog.router, prefix="/catalog", tags=["catalog"])
+router.include_router(payments.router, prefix="/payments", tags=["payments"])
+router.include_router(downloads.router, prefix="/downloads", tags=["downloads"])
+
+# ------------------------------------------------------------
+# FILE: app/api/auth.py (simplificado)
+# ------------------------------------------------------------
+from fastapi import APIRouter, Depends, HTTPException
+from pydantic import BaseModel
+
+router = APIRouter()
+
+class User(BaseModel):
+    id: int
+    email: str
+
+def get_current_user():
+    # mock authentication
+    return User(id=1, email="test@test.com")
+
+@router.get("/me")
+def me(user: User = Depends(get_current_user)):
+    return user
+
+# ------------------------------------------------------------
+# FILE: app/api/catalog.py
+# ------------------------------------------------------------
+from fastapi import APIRouter, HTTPException
+from app.db.mongo_models import BaseDataset
+from beanie import PydanticObjectId
+
+router = APIRouter()
+
+@router.get("/list")
+async def list_datasets():
+    return await BaseDataset.find().to_list()
+
+@router.get("/{dataset_id}")
+async def get_dataset(dataset_id: str):
+    doc = await BaseDataset.get(PydanticObjectId(dataset_id))
+    if not doc:
+        raise HTTPException(404, "Dataset not found")
+    return doc
+
+# ------------------------------------------------------------
+# FILE: app/api/payments.py
+# ------------------------------------------------------------
+from fastapi import APIRouter, Depends, HTTPException, Request
+from sqlalchemy.orm import Session
+from beanie import PydanticObjectId
+from app.db.mongo_models import BaseDataset
+from app.db.sql_models import Purchase
+from app.db.postgres import get_db
+from .auth import get_current_user
+
+router = APIRouter()
+
+def create_payment(amount_cents: int, description: str, customer_email: str):
+    return {
+        "checkout_url": "https://fakepay.com/checkout/123",
+        "provider_txn_id": "TXN123456"
+    }
+
+@router.post("/create")
+async def create_checkout(dataset_id: str, db: Session = Depends(get_db), user=Depends(get_current_user)):
+
+    doc = await BaseDataset.get(PydanticObjectId(dataset_id))
+    if not doc:
+        raise HTTPException(status_code=404, detail="Dataset not found")
+
+    provider_resp = create_payment(
+        amount_cents=doc.price_cents,
+        description=doc.title,
+        customer_email=user.email
+    )
+
+    purchase = Purchase(
+        user_id=user.id,
+        dataset_id=str(doc.id),
+        amount_cents=doc.price_cents,
+        provider_transaction_id=provider_resp["provider_txn_id"],
+        status="pending"
+    )
+
+    db.add(purchase)
+    db.commit()
+    db.refresh(purchase)
+
+    return {
+        "checkout_url": provider_resp["checkout_url"],
+        "purchase_id": purchase.id
+    }
+
+@router.post("/webhook")
+async def payment_webhook(request: Request, db: Session = Depends(get_db)):
+    payload = await request.json()
+    provider_txn = payload.get("provider_txn_id")
+    status = payload.get("status")
+
+    purchase = db.query(Purchase).filter(
+        Purchase.provider_transaction_id == provider_txn
+    ).first()
+
+    if not purchase:
+        raise HTTPException(404, "Purchase not found")
+
+    purchase.status = "completed" if status == "paid" else "failed"
+    db.commit()
+
+    return {"ok": True}
+
+# ------------------------------------------------------------
+# FILE: app/api/downloads.py
+# ------------------------------------------------------------
+from fastapi import APIRouter, Depends, HTTPException
+from sqlalchemy.orm import Session
+from app.db.sql_models import Purchase
+from app.db.postgres import get_db
+from .auth import get_current_user
+
+router = APIRouter()
+
+@router.get("/{purchase_id}")
+def download(purchase_id: int, db: Session = Depends(get_db), user=Depends(get_current_user)):
+
+    purchase = db.query(Purchase).filter(Purchase.id == purchase_id).first()
+
+    if not purchase:
+        raise HTTPException(404, "Not found")
+
+    if purchase.user_id != user.id:
+        raise HTTPException(403, "Unauthorized")
+
+    if purchase.status != "completed":
+        raise HTTPException(400, "Payment not completed")
+
+    return {"download_url": "https://s3.amazonaws.com/bucket/dataset.csv"}
+
+# ------------------------------------------------------------
+# Dockerfile
+# ------------------------------------------------------------
+# syntax=docker/dockerfile:1
+FROM python:3.11
+
+WORKDIR /app
+COPY . .
+
+RUN pip install --no-cache-dir -r requirements.txt
+
+CMD ["uvicorn", "app.main:app", "--host", "0.0.0.0", "--port", "8000"]
+
+# ------------------------------------------------------------
+# docker-compose.yml
+# ------------------------------------------------------------
+version: "3.9"
+
+services:
+  api:
+    build: .
+    container_name: api
+    ports:
+      - "8000:8000"
+    environment:
+      MONGO_URL: mongodb://mongo:27017
+      POSTGRES_URL: postgresql://postgres:postgres@postgres:5432/app
+    depends_on:
+      mongo:
+        condition: service_healthy
+      postgres:
+        condition: service_healthy
+
+  mongo:
+    image: mongo
+    container_name: mongo
+    ports:
+      - "27017:27017"
+    healthcheck:
+      test: ["CMD", "mongo", "--eval", "db.adminCommand('ping')"]
+      interval: 5s
+      retries: 10
+
+  postgres:
+    image: postgres
+    container_name: postgres
+    environment:
+      POSTGRES_PASSWORD: postgres
+    ports:
+      - "5432:5432"
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres"]
+      interval: 5s
+      retries: 10
+
+# ------------------------------------------------------------
+# requirements.txt
+# ------------------------------------------------------------
+fastapi
+uvicorn
+motor
+beanie
+sqlalchemy
+psycopg2-binary
+python-dotenv
+requests
+pydantic
